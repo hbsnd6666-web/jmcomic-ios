@@ -10,6 +10,7 @@ struct AlbumCommentView: View {
     @State private var page = 1
     @State private var total = 0
     @State private var isLoading = false
+    @State private var isBusy = false
     @State private var errorMessage: String?
     @State private var inputText = ""
     @State private var replyTarget: CommentInfoRaw?

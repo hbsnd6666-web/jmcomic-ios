@@ -15,7 +15,7 @@ enum ZipExporter {
         guard FileManager.default.fileExists(atPath: root.path) else {
             throw NSError(domain: "ZipExporter", code: -1, userInfo: [NSLocalizedDescriptionKey: "没有已下载的章节可导出"])
         }
-        let files = (FileManager.default.subpathsOfDirectory(atPath: root.path) ?? [])
+        let files = (try? FileManager.default.subpathsOfDirectory(atPath: root.path)) ?? []
             .filter { !$0.hasSuffix("/") && IMAGE_SUFFIX_LIST.contains(($0 as NSString).pathExtension.lowercased()) }
             .sorted()
         guard !files.isEmpty else {

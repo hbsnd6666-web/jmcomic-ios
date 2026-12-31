@@ -12,7 +12,7 @@ struct ReadingProgress: Codable {
     var updateTime: TimeInterval
 }
 
-struct AppSettings: Codable {
+struct AppSettings: Codable, Equatable {
     var theme: String = "system"
     var accent: String = "red"
     var readerMode: String = "vertical"
@@ -162,7 +162,7 @@ final class Storage {
 
     // 缓存统计与清理
     func directorySize(_ url: URL) -> Int64 {
-        guard let files = FileManager.default.subpathsOfDirectory(atPath: url.path) else { return 0 }
+        let files = (try? FileManager.default.subpathsOfDirectory(atPath: url.path)) ?? []
         var total: Int64 = 0
         for f in files {
             let p = url.appendingPathComponent(f)
@@ -176,7 +176,7 @@ final class Storage {
 
     @discardableResult
     func clearDirectory(_ url: URL) -> Int {
-        guard let files = FileManager.default.subpathsOfDirectory(atPath: url.path) else { return 0 }
+        let files = (try? FileManager.default.subpathsOfDirectory(atPath: url.path)) ?? []
         var count = 0
         for f in files {
             let p = url.appendingPathComponent(f)
