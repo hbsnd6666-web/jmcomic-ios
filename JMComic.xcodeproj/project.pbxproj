@@ -142,6 +142,7 @@
 			A10000000000000000000116 /* AboutView.swift */,
 			A10000000000000000000117 /* AccountManageView.swift */,
 			A10000000000000000000118 /* LibraryView.swift */,
+			A10000000000000000000119 /* RemoteImageView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
