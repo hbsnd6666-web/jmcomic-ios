@@ -73,9 +73,9 @@
 				A10000000000000000000011 /* JMComicApp.swift */,
 				A10000000000000000000012 /* ContentView.swift */,
 				A10000000000000000000013 /* Info.plist */,
-			);
 				A10000000000000000000033 /* Core */,
 				A10000000000000000000034 /* Views */,
+			);
 			path = JMComic;
 			sourceTree = "<group>";
 		};
