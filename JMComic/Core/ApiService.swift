@@ -1,0 +1,269 @@
+import Foundation
+
+// 对应 entry/src/main/ets/network/ApiService.ets
+
+struct ApiResult<T: Codable> {
+    let code: Int
+    let message: String
+    let data: T?
+}
+
+final class ApiService {
+    static let shared = ApiService()
+
+    let domainManager = DomainManager()
+    private var currentSession: UserSession?
+    private var reloginTask: Task<UserSession?, Error>?
+
+    private init() {}
+
+    var session: UserSession? { return currentSession }
+
+    func restoreSession(_ session: UserSession) {
+        currentSession = session
+        if !session.sessionToken.isEmpty {
+            HttpClient.shared.setCookie(name: "AVS", value: session.sessionToken)
+        }
+    }
+
+    static func buildFormBody(_ params: [String: String]) -> String {
+        return params.map { key, value in
+            let ek = key.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? key
+            let ev = value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+            return "\(ek)=\(ev)"
+        }.joined(separator: "&")
+    }
+
+    func getImageBaseUrl() -> String {
+        return PROT + domainManager.getBestImageDomain()
+    }
+
+    func getImageUrl(imgName: String, photoId: String) -> String {
+        return "\(getImageBaseUrl())/media/photos/\(photoId)/\(imgName)"
+    }
+
+    private func buildTokenHeaders(ts: String, secret: String = APP_TOKEN_SECRET) -> [String: String] {
+        let result = CryptoUtils.tokenAndTokenparam(ts: ts, secret: secret)
+        return ["token": result.token, "tokenparam": result.tokenparam, "version": APP_VERSION]
+    }
+
+    private func requestApi(
+        path: String,
+        method: String,
+        body: String? = nil,
+        headers: [String: String] = [:]
+    ) async throws -> String {
+        var lastError: Error?
+        var tried: Set<String> = []
+        for _ in 0..<DOMAIN_API_LIST.count {
+            let domain = domainManager.getBestApiDomain()
+            if tried.contains(domain) { continue }
+            tried.insert(domain)
+            let url = PROT + domain + path
+            do {
+                let result = method == "POST"
+                    ? try await HttpClient.shared.post(url: url, body: body ?? "", headers: headers, retries: 1)
+                    : try await HttpClient.shared.get(url: url, headers: headers, retries: 1)
+                domainManager.reportApiSuccess(domain)
+                return result
+            } catch {
+                lastError = error
+                domainManager.reportApiFailure(domain)
+                let msg = error.localizedDescription
+                if msg.contains("HTTP 401") {
+                    if path == API_LOGIN {
+                        throw NSError(domain: "ApiService", code: 401, userInfo: [NSLocalizedDescriptionKey: "账号或密码错误，请检查后重试"])
+                    }
+                    throw NSError(domain: "ApiService", code: 401, userInfo: [NSLocalizedDescriptionKey: "AUTH_EXPIRED: HTTP 401"])
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+        throw lastError ?? NSError(domain: "ApiService", code: -1, userInfo: [NSLocalizedDescriptionKey: "所有 API 域名请求均失败: \(path)"])
+    }
+
+    private func decryptResponse<T: Codable>(_ respStr: String, ts: String) async throws -> ApiResult<T> {
+        let cleaned = HttpClient.sanitizeResponseText(respStr)
+        guard let outerObj = try? JSONSerialization.jsonObject(with: Data(cleaned.utf8)) as? [String: Any] else {
+            let plain = try CryptoUtils.decodeRespData(data: cleaned, ts: ts)
+            let value = try JSONDecoder().decode(T.self, from: Data(plain.utf8))
+            return ApiResult(code: 200, message: "", data: value)
+        }
+        let code = (outerObj["code"] as? Int) ?? 0
+        let message = (outerObj["message"] as? String) ?? ""
+        guard code == 200 else {
+            return ApiResult(code: code, message: message, data: nil)
+        }
+        guard let raw = outerObj["data"] else {
+            return ApiResult(code: code, message: message, data: nil)
+        }
+        if let enc = raw as? String, !enc.isEmpty {
+            let plain = try CryptoUtils.decodeRespData(data: enc, ts: ts)
+            let value = try JSONDecoder().decode(T.self, from: Data(plain.utf8))
+            return ApiResult(code: code, message: message, data: value)
+        }
+        let json = try JSONSerialization.data(withJSONObject: raw)
+        let value = try JSONDecoder().decode(T.self, from: json)
+        return ApiResult(code: code, message: message, data: value)
+    }
+
+    /// 首页推荐分区
+    func getPromote(page: Int = 0) async throws -> ApiResult<[JmPromoteSection]> {
+        let ts = CryptoUtils.timestamp()
+        let resp = try await requestApi(path: "/promote?page=\(page)", method: "GET", headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 最新上传
+    func getLatest(page: Int = 0) async throws -> ApiResult<[RespJmAlbumInfo]> {
+        let ts = CryptoUtils.timestamp()
+        let resp = try await requestApi(path: "/latest?page=\(page)", method: "GET", headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 分类列表
+    func getCategoryList(category: String = "0", order: String = "mr", page: Int = 1) async throws -> ApiResult<SearchResultData> {
+        let ts = CryptoUtils.timestamp()
+        let params: [String: String] = ["page": String(page), "order": "", "o": order, "c": category]
+        let query = Self.buildFormBody(params)
+        let resp = try await requestApi(path: "\(API_CATEGORIES_FILTER)?\(query)", method: "GET", headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 搜索
+    func search(keyword: String, page: Int = 1, order: String = "mr", time: String = "a") async throws -> ApiResult<SearchResultData> {
+        let ts = CryptoUtils.timestamp()
+        let params: [String: String] = [
+            "main_tag": "0", "search_query": keyword, "page": String(page),
+            "o": order.isEmpty ? "mr" : order, "t": time.isEmpty ? "a" : time
+        ]
+        let resp = try await requestApi(path: "\(API_SEARCH)?\(Self.buildFormBody(params))", method: "GET", headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 专辑详情
+    func getAlbumDetail(albumId: Int) async throws -> ApiResult<JmAlbumDetail> {
+        let ts = CryptoUtils.timestamp()
+        let resp = try await requestApi(path: "\(API_ALBUM)?id=\(albumId)", method: "GET", headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 章节图片列表（/chapter + /chapter_view_template 提取 scramble_id）
+    func getChapterPictures(photoId: String, scrambleId: Int = SCRAMBLE_220980) async throws -> PictureData {
+        let ts1 = CryptoUtils.timestamp()
+        let chapterQuery = Self.buildFormBody(["comicName": "", "skip": "", "id": photoId])
+        let chapterResp = try await requestApi(
+            path: "\(API_CHAPTER)/?\(chapterQuery)", method: "GET", headers: buildTokenHeaders(ts: ts1)
+        )
+        let apiResp: ApiResult<[String: AnyCodable]> = try await decryptResponse(chapterResp, ts: ts1)
+        guard apiResp.code == 200, let raw = apiResp.data else {
+            throw NSError(domain: "ApiService", code: -3, userInfo: [NSLocalizedDescriptionKey: "获取章节失败: \(apiResp.message)"])
+        }
+        let rawImages = raw["images"]?.arrayValue ?? []
+        let photoName = raw["name"]?.stringValue ?? ""
+
+        var fetchedScramble = scrambleId
+        let ts2 = CryptoUtils.timestamp()
+        let scrambleQuery = Self.buildFormBody([
+            "id": photoId, "mode": "vertical", "page": "0", "app_img_shunt": "NaN"
+        ])
+        if let html = try? await requestApi(
+            path: "\(API_SCRAMBLE)?\(scrambleQuery)", method: "GET",
+            headers: buildTokenHeaders(ts: ts2, secret: APP_TOKEN_SECRET_2)
+        ) {
+            if let range = html.range(of: "var scramble_id = (\\d+);", options: .regularExpression) {
+                let matched = html[range]
+                let digits = matched.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
+                if let value = Int(digits) { fetchedScramble = value }
+            }
+        }
+
+        let base = getImageBaseUrl()
+        let images = rawImages.map { filename -> JmImageInfo in
+            let url = "\(base)/media/photos/\(photoId)/\(filename)"
+            return JmImageInfo(imgName: filename, imgUrl: url, downloadUrl: url)
+        }
+        return PictureData(pictures: JmPictureResp(
+            id: Int(photoId) ?? 0, photoId: photoId, name: photoName,
+            images: images, scrambleId: fetchedScramble
+        ))
+    }
+
+    /// 登录
+    func login(username: String, password: String) async throws -> UserSession {
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(["username": username, "password": password])
+        let resp = try await requestApi(path: API_LOGIN, method: "POST", body: body, headers: buildTokenHeaders(ts: ts))
+        let result: ApiResult<JmUserData> = try await decryptResponse(resp, ts: ts)
+        guard result.code == 200, let user = result.data else {
+            throw NSError(domain: "ApiService", code: -4, userInfo: [NSLocalizedDescriptionKey: result.message.isEmpty ? "登录失败" : result.message])
+        }
+        let session = UserSession.fromApiData(user)
+        currentSession = session
+        if !session.sessionToken.isEmpty { HttpClient.shared.setCookie(name: "AVS", value: session.sessionToken) }
+        return session
+    }
+
+    func logout() {
+        currentSession = nil
+        HttpClient.shared.clearAllCookies()
+    }
+
+    /// 收藏列表
+    func getFavorites(page: Int = 1, folderId: String = "0", order: String = "mr") async throws -> ApiResult<FavoritePageData> {
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(["page": String(page), "folder_id": folderId, "o": order])
+        let resp = try await requestApi(path: API_FAVORITE, method: "POST", body: body, headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 收藏 / 取消收藏
+    func toggleFavorite(albumId: String) async throws -> Bool {
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(["aid": albumId])
+        let resp = try await requestApi(path: API_FAVORITE, method: "POST", body: body, headers: buildTokenHeaders(ts: ts))
+        let result: ApiResult<[String: AnyCodable]> = try await decryptResponse(resp, ts: ts)
+        return (result.data?["status"]?.stringValue ?? "") == "1"
+    }
+
+    /// 评论
+    func getComments(albumId: String, page: Int = 1) async throws -> ApiResult<CommentPageData> {
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(["id": albumId, "page": String(page)])
+        let resp = try await requestApi(path: "\(API_COMMENT)?\(body)", method: "GET", headers: buildTokenHeaders(ts: ts))
+        return try await decryptResponse(resp, ts: ts)
+    }
+}
+
+/// 动态 JSON 值辅助（用于 /chapter 的 images 数组等不规则结构）
+struct AnyCodable: Codable {
+    let value: Any
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let s = try? container.decode(String.self) { value = s }
+        else if let i = try? container.decode(Int.self) { value = i }
+        else if let d = try? container.decode(Double.self) { value = d }
+        else if let b = try? container.decode(Bool.self) { value = b }
+        else if let arr = try? container.decode([AnyCodable].self) { value = arr }
+        else if let dict = try? container.decode([String: AnyCodable].self) { value = dict }
+        else { value = NSNull() }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        if let s = value as? String { try container.encode(s) }
+        else if let i = value as? Int { try container.encode(i) }
+        else if let d = value as? Double { try container.encode(d) }
+        else if let b = value as? Bool { try container.encode(b) }
+        else { try container.encodeNil() }
+    }
+
+    var stringValue: String? { return value as? String }
+    var arrayValue: [String] {
+        if let arr = value as? [AnyCodable] {
+            return arr.compactMap { $0.stringValue }
+        }
+        return []
+    }
+}
