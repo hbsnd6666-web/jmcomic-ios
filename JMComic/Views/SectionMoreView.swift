@@ -25,7 +25,9 @@ struct SectionMoreView: View {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                         ForEach(albums) { album in
-                            NavigationLink(value: album) { AlbumCard(album: album) }
+                            NavigationLink(destination: AlbumDetailView(albumId: album.id, initialTitle: album.name)) {
+                                AlbumCard(album: album)
+                            }
                         }
                     }
                     .padding()
@@ -45,9 +47,6 @@ struct SectionMoreView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load(reset: true) }
-        .navigationDestination(for: RespJmAlbumInfo.self) { album in
-            AlbumDetailView(albumId: album.id, initialTitle: album.name)
-        }
         .task { await load(reset: true) }
     }
 

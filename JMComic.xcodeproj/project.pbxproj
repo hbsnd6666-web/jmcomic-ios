@@ -33,6 +33,7 @@
 		A100000000000000000004FE /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000116 /* AboutView.swift */; };
 		A100000000000000000004FF /* AccountManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000117 /* AccountManageView.swift */; };
 		A10000000000000000000500 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000118 /* LibraryView.swift */; };
+		A10000000000000000000501 /* RemoteImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000119 /* RemoteImageView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -64,6 +65,7 @@
 		A10000000000000000000116 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		A10000000000000000000117 /* AccountManageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountManageView.swift; sourceTree = "<group>"; };
 		A10000000000000000000118 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		A10000000000000000000119 /* RemoteImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteImageView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -238,6 +240,7 @@
 				A100000000000000000004FE /* AboutView.swift in Sources */,
 				A100000000000000000004FF /* AccountManageView.swift in Sources */,
 				A10000000000000000000500 /* LibraryView.swift in Sources */,
+				A10000000000000000000501 /* RemoteImageView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

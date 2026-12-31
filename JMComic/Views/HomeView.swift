@@ -36,7 +36,7 @@ struct HomeView: View {
                                     ScrollView(.horizontal, showsIndicators: false) {
                                         HStack(spacing: 12) {
                                             ForEach(section.content) { album in
-                                                NavigationLink(value: album) {
+                                                NavigationLink(destination: AlbumDetailView(albumId: album.id, initialTitle: album.name)) {
                                                     AlbumCard(album: album)
                                                 }
                                             }
@@ -58,7 +58,7 @@ struct HomeView: View {
                                     .padding(.horizontal)
                                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                                         ForEach(latest) { album in
-                                            NavigationLink(value: album) {
+                                            NavigationLink(destination: AlbumDetailView(albumId: album.id, initialTitle: album.name)) {
                                                 AlbumCard(album: album)
                                             }
                                         }
@@ -78,9 +78,6 @@ struct HomeView: View {
             }
             .navigationTitle("JMComic")
             .refreshable { await load() }
-            .navigationDestination(for: RespJmAlbumInfo.self) { album in
-                AlbumDetailView(albumId: album.id, initialTitle: album.name)
-            }
             .task { await load() }
         }
     }
@@ -119,18 +116,10 @@ struct AlbumCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            AsyncImage(url: URL(string: ApiService.shared.getImageUrl(imgName: album.image, photoId: String(album.id)))) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFill()
-                default:
-                    Rectangle().fill(Color.secondary.opacity(0.15))
-                        .overlay(Image(systemName: "book.closed").foregroundStyle(.secondary))
-                }
-            }
-            .frame(width: 130, height: 180)
-            .clipped()
-            .cornerRadius(8)
+            AlbumCoverView(albumId: album.id, image: album.image, firstPhotoId: album.series.first?.id)
+                .frame(width: 130, height: 180)
+                .clipped()
+                .cornerRadius(8)
 
             Text(album.name).font(.caption).lineLimit(2)
             Text(album.author.joined(separator: ", ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)

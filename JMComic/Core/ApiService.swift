@@ -39,7 +39,72 @@ final class ApiService {
     }
 
     func getImageUrl(imgName: String, photoId: String) -> String {
-        return "\(getImageBaseUrl())/media/photos/\(photoId)/\(imgName)"
+        let name = imgName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.hasPrefix("https://") || name.hasPrefix("http://") { return name }
+        let base = getImageBaseUrl()
+        if name.hasPrefix("/") { return base + name }
+        if name.isEmpty { return "" }
+        return "\(base)/media/photos/\(photoId)/\(name)"
+    }
+
+    /// 服务器部分列表的 image 字段是 /media/... 绝对路径，部分则是文件名。
+    func directImageURL(imgName: String, photoId: String) -> String? {
+        let url = getImageUrl(imgName: imgName, photoId: photoId)
+        return url.isEmpty ? nil : url
+    }
+
+    private var coverCache: [Int: String] = [:]
+    private let coverLock = NSLock()
+
+    func cachedCover(albumId: Int) -> String? {
+        coverLock.lock(); defer { coverLock.unlock() }
+        return coverCache[albumId]
+    }
+
+    private func cacheCover(_ url: String?, albumId: Int) {
+        coverLock.lock(); defer { coverLock.unlock() }
+        if let url = url, !url.isEmpty { coverCache[albumId] = url } else { coverCache.removeValue(forKey: albumId) }
+    }
+
+    /// 列表没有封面时，取详情中的第一章第一张图片作为封面。
+    func resolveCover(albumId: Int, image: String, firstPhotoId: String? = nil) async -> String? {
+        if let cached = cachedCover(albumId: albumId) { return cached }
+        if let direct = directImageURL(imgName: image, photoId: firstPhotoId ?? String(albumId)) {
+            cacheCover(direct, albumId: albumId)
+            return direct
+        }
+        do {
+            var photoId = firstPhotoId
+            if photoId == nil || photoId?.isEmpty == true {
+                let detailResult = try await getAlbumDetail(albumId: albumId)
+                photoId = detailResult.data?.series.first?.id
+            }
+            guard let photoId = photoId, !photoId.isEmpty else { return nil }
+            let ts = CryptoUtils.timestamp()
+            let query = Self.buildFormBody(["comicName": "", "skip": "", "id": photoId])
+            let resp = try await requestApi(
+                path: "\(API_CHAPTER)/?\(query)", method: "GET", headers: buildTokenHeaders(ts: ts)
+            )
+            let chapter: ApiResult<[String: AnyCodable]> = try await decryptResponse(resp, ts: ts)
+            guard let filename = chapter.data?["images"]?.arrayValue.first, !filename.isEmpty else { return nil }
+            let url = "\(getImageBaseUrl())/media/photos/\(photoId)/\(filename)"
+            cacheCover(url, albumId: albumId)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// 图片下载失败时轮换 CDN 域名，避免单个节点 403/404 导致永久空白。
+    func imageURLCandidates(_ rawURL: String) -> [String] {
+        guard let components = URLComponents(string: rawURL), let host = components.host else { return [rawURL] }
+        guard DOMAIN_IMAGE_LIST.contains(host) else { return [rawURL] }
+        return DOMAIN_IMAGE_LIST.map { domain in
+            var c = components
+            c.scheme = "https"
+            c.host = domain
+            return c.string ?? rawURL
+        }
     }
 
     private func buildTokenHeaders(ts: String, secret: String = APP_TOKEN_SECRET) -> [String: String] {

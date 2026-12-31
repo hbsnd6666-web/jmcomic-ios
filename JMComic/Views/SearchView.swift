@@ -47,7 +47,7 @@ struct SearchView: View {
                     } else {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                             ForEach(results) { album in
-                                NavigationLink(value: album) {
+                                NavigationLink(destination: AlbumDetailView(albumId: album.id, initialTitle: album.name)) {
                                     AlbumCard(album: album)
                                 }
                             }
@@ -64,9 +64,6 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("搜索")
-            .navigationDestination(for: RespJmAlbumInfo.self) { album in
-                AlbumDetailView(albumId: album.id, initialTitle: album.name)
-            }
         }
     }
 
