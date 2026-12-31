@@ -24,6 +24,15 @@
 		A100000000000000000004F7 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000010F /* ProfileView.swift */; };
 		A10000000000000000000001 /* JMComicApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* JMComicApp.swift */; };
 		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* ContentView.swift */; };
+		A100000000000000000004F8 /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000110 /* ThemeManager.swift */; };
+		A100000000000000000004F9 /* ZipExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000111 /* ZipExporter.swift */; };
+		A100000000000000000004FA /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000112 /* LoginView.swift */; };
+		A100000000000000000004FB /* AlbumCommentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000113 /* AlbumCommentView.swift */; };
+		A100000000000000000004FC /* SectionMoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000114 /* SectionMoreView.swift */; };
+		A100000000000000000004FD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000115 /* SettingsView.swift */; };
+		A100000000000000000004FE /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000116 /* AboutView.swift */; };
+		A100000000000000000004FF /* AccountManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000117 /* AccountManageView.swift */; };
+		A10000000000000000000500 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000118 /* LibraryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +55,15 @@
 		A10000000000000000000011 /* JMComicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JMComicApp.swift; sourceTree = "<group>"; };
 		A10000000000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000110 /* ThemeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeManager.swift; sourceTree = "<group>"; };
+		A10000000000000000000111 /* ZipExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipExporter.swift; sourceTree = "<group>"; };
+		A10000000000000000000112 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		A10000000000000000000113 /* AlbumCommentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumCommentView.swift; sourceTree = "<group>"; };
+		A10000000000000000000114 /* SectionMoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionMoreView.swift; sourceTree = "<group>"; };
+		A10000000000000000000115 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A10000000000000000000116 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		A10000000000000000000117 /* AccountManageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountManageView.swift; sourceTree = "<group>"; };
+		A10000000000000000000118 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +118,8 @@
 				A10000000000000000000107 /* ImageScramble.swift */,
 				A10000000000000000000108 /* Storage.swift */,
 				A10000000000000000000109 /* DownloadService.swift */,
+			A10000000000000000000110 /* ThemeManager.swift */,
+			A10000000000000000000111 /* ZipExporter.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -113,6 +133,13 @@
 				A1000000000000000000010D /* ReaderView.swift */,
 				A1000000000000000000010E /* DownloadView.swift */,
 				A1000000000000000000010F /* ProfileView.swift */,
+			A10000000000000000000112 /* LoginView.swift */,
+			A10000000000000000000113 /* AlbumCommentView.swift */,
+			A10000000000000000000114 /* SectionMoreView.swift */,
+			A10000000000000000000115 /* SettingsView.swift */,
+			A10000000000000000000116 /* AboutView.swift */,
+			A10000000000000000000117 /* AccountManageView.swift */,
+			A10000000000000000000118 /* LibraryView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -202,6 +229,15 @@
 				A100000000000000000004F5 /* ReaderView.swift in Sources */,
 				A100000000000000000004F6 /* DownloadView.swift in Sources */,
 				A100000000000000000004F7 /* ProfileView.swift in Sources */,
+				A100000000000000000004F8 /* ThemeManager.swift in Sources */,
+				A100000000000000000004F9 /* ZipExporter.swift in Sources */,
+				A100000000000000000004FA /* LoginView.swift in Sources */,
+				A100000000000000000004FB /* AlbumCommentView.swift in Sources */,
+				A100000000000000000004FC /* SectionMoreView.swift in Sources */,
+				A100000000000000000004FD /* SettingsView.swift in Sources */,
+				A100000000000000000004FE /* AboutView.swift in Sources */,
+				A100000000000000000004FF /* AccountManageView.swift in Sources */,
+				A10000000000000000000500 /* LibraryView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

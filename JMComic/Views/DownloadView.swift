@@ -1,7 +1,10 @@
 import SwiftUI
+import UIKit
 
 struct DownloadView: View {
     @ObservedObject private var service = DownloadService.shared
+    @State private var exportError: String?
+    @State private var shareURL: URL?
 
     var body: some View {
         NavigationStack {
@@ -25,14 +28,19 @@ struct DownloadView: View {
                                 } else if task.status == .paused || task.status == .error {
                                     Button("继续") { service.resume(task.taskId) }
                                 }
-                                Button("删除") { service.delete(task.taskId) }
+                                Button("导出 ZIP") { export(task) }
+                                Button("删除", role: .destructive) { service.delete(task.taskId) }
                             }
+                            .buttonStyle(.borderless)
                             if !task.errorMsg.isEmpty {
                                 Text(task.errorMsg).font(.caption2).foregroundStyle(.red)
                             }
                         }
                         .padding(.vertical, 4)
                     }
+                }
+                if let err = exportError {
+                    Section { Text(err).font(.caption).foregroundStyle(.red) }
                 }
             }
             .navigationTitle("下载")
@@ -43,5 +51,24 @@ struct DownloadView: View {
             }
             .onAppear { service.initialize() }
         }
+    }
+
+    private func export(_ task: DownloadTask) {
+        exportError = nil
+        do {
+            let url = try ZipExporter.exportAlbum(albumId: task.albumId, albumName: task.albumName)
+            shareURL = url
+            presentShare(url)
+        } catch {
+            exportError = error.localizedDescription
+        }
+    }
+
+    private func presentShare(_ url: URL) {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let root = scene.windows.first?.rootViewController else { return }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        vc.popoverPresentationController?.sourceView = root.view
+        root.present(vc, animated: true)
     }
 }

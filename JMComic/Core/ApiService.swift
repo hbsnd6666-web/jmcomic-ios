@@ -226,12 +226,81 @@ final class ApiService {
         return (result.data?["status"]?.stringValue ?? "") == "1"
     }
 
-    /// 评论
-    func getComments(albumId: String, page: Int = 1) async throws -> ApiResult<CommentPageData> {
+    /// 浏览历史
+    func getWatchList(page: Int = 1) async throws -> ApiResult<WatchListData> {
         let ts = CryptoUtils.timestamp()
-        let body = Self.buildFormBody(["id": albumId, "page": String(page)])
-        let resp = try await requestApi(path: "\(API_COMMENT)?\(body)", method: "GET", headers: buildTokenHeaders(ts: ts))
+        let resp = try await requestApi(path: "\(API_WATCH_LIST)?page=\(page)", method: "GET", headers: buildTokenHeaders(ts: ts))
         return try await decryptResponse(resp, ts: ts)
+    }
+
+    /// 删除单条观看记录
+    func deleteWatchRecord(albumId: String) async throws {
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(["id": albumId])
+        let resp = try await requestApi(path: API_WATCH_LIST, method: "POST", body: body, headers: buildTokenHeaders(ts: ts))
+        let result: ApiResult<WatchListData> = try await decryptResponse(resp, ts: ts)
+        guard result.code == 200 else {
+            throw NSError(domain: "ApiService", code: result.code, userInfo: [NSLocalizedDescriptionKey: result.message.isEmpty ? "删除观看记录失败" : result.message])
+        }
+    }
+
+    /// 管理收藏夹（add/edit/move/del）
+    func manageFavoriteFolder(
+        type: String,
+        folderId: String = "",
+        folderName: String = "",
+        albumId: String = ""
+    ) async throws -> FavoriteActionResult {
+        var params: [String: String] = ["type": type]
+        if !folderId.isEmpty { params["folder_id"] = folderId }
+        if !folderName.isEmpty { params["folder_name"] = folderName }
+        if !albumId.isEmpty { params["aid"] = albumId }
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(params)
+        let resp = try await requestApi(path: API_FAVORITE_FOLDER, method: "POST", body: body, headers: buildTokenHeaders(ts: ts))
+        let result: ApiResult<FavoriteActionResult> = try await decryptResponse(resp, ts: ts)
+        guard result.code == 200, let data = result.data else {
+            throw NSError(domain: "ApiService", code: result.code, userInfo: [NSLocalizedDescriptionKey: result.message.isEmpty ? "收藏夹操作失败" : result.message])
+        }
+        return data
+    }
+
+    /// 将收藏作品移动到指定收藏夹
+    @discardableResult
+    func moveFavoriteToFolder(albumId: String, folderId: String) async throws -> FavoriteActionResult {
+        return try await manageFavoriteFolder(type: "move", folderId: folderId, albumId: albumId)
+    }
+
+    /// 论坛 / 评论列表（原版契约：GET /forum?mode=manhua&aid=xxx&page=N）
+    func getComments(mode: String = "manhua", albumId: String = "", page: Int = 1) async throws -> CommentPageData {
+        var params: [String: String] = ["mode": mode, "page": String(page)]
+        if !albumId.isEmpty { params["aid"] = albumId }
+        let ts = CryptoUtils.timestamp()
+        let resp = try await requestApi(path: "\(API_FORUM)?\(Self.buildFormBody(params))", method: "GET", headers: buildTokenHeaders(ts: ts))
+        let result: ApiResult<CommentPageData> = try await decryptResponse(resp, ts: ts)
+        guard result.code == 200, let data = result.data else {
+            throw NSError(domain: "ApiService", code: result.code, userInfo: [NSLocalizedDescriptionKey: result.message.isEmpty ? "获取评论失败" : result.message])
+        }
+        return data
+    }
+
+    /// 我的评论
+    func getMyComments(page: Int = 1) async throws -> CommentPageData {
+        return try await getComments(mode: "undefined", albumId: "", page: page)
+    }
+
+    /// 发送评论 / 回复
+    func sendComment(albumId: String, comment: String, commentId: String = "") async throws -> String {
+        var params: [String: String] = ["comment": comment, "aid": albumId]
+        if !commentId.isEmpty { params["comment_id"] = commentId }
+        let ts = CryptoUtils.timestamp()
+        let body = Self.buildFormBody(params)
+        let resp = try await requestApi(path: API_COMMENT, method: "POST", body: body, headers: buildTokenHeaders(ts: ts))
+        let result: ApiResult<SendCommentData> = try await decryptResponse(resp, ts: ts)
+        guard result.code == 200 else {
+            throw NSError(domain: "ApiService", code: result.code, userInfo: [NSLocalizedDescriptionKey: result.message.isEmpty ? "发送评论失败" : result.message])
+        }
+        return result.data?.msg ?? "评论成功"
     }
 }
 

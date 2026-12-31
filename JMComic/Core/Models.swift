@@ -211,6 +211,42 @@ struct FavoritePageData: Codable {
         case folderList = "folder_list"
         case total
     }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        list = (try? c.decode([FavoriteAlbumItem].self, forKey: .list)) ?? []
+        folderList = (try? c.decode([FavoriteFolderItem].self, forKey: .folderList)) ?? []
+        total = (try? c.decode(Int.self, forKey: .total)) ?? 0
+    }
+}
+
+struct WatchListData: Codable {
+    let content: [RespJmAlbumInfo]
+    let total: Int
+    enum CodingKeys: String, CodingKey { case content, total }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        content = (try? c.decode([RespJmAlbumInfo].self, forKey: .content)) ?? []
+        total = (try? c.decode(Int.self, forKey: .total)) ?? 0
+    }
+}
+
+struct FavoriteActionResult: Codable {
+    let status: String?
+    let msg: String?
+    let folderList: [FavoriteFolderItem]?
+    enum CodingKeys: String, CodingKey {
+        case status, msg
+        case folderList = "folder_list"
+    }
+}
+
+struct SendCommentData: Codable {
+    let msg: String?
+    let commentId: String?
+    enum CodingKeys: String, CodingKey {
+        case msg
+        case commentId = "comment_id"
+    }
 }
 
 struct JmUserData: Codable {

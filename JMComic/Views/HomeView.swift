@@ -24,7 +24,15 @@ struct HomeView: View {
                         LazyVStack(alignment: .leading, spacing: 20) {
                             ForEach(sections, id: \.title) { section in
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(section.title).font(.headline).padding(.horizontal)
+                                    HStack {
+                                        Text(section.title).font(.headline)
+                                        Spacer()
+                                        NavigationLink("更多") {
+                                            SectionMoreView(title: section.title, source: SECTION_SOURCE_PROMOTE)
+                                        }
+                                        .font(.caption)
+                                    }
+                                    .padding(.horizontal)
                                     ScrollView(.horizontal, showsIndicators: false) {
                                         HStack(spacing: 12) {
                                             ForEach(section.content) { album in
@@ -39,7 +47,15 @@ struct HomeView: View {
                             }
                             if !latest.isEmpty {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("最新上传").font(.headline).padding(.horizontal)
+                                    HStack {
+                                        Text("最新上传").font(.headline)
+                                        Spacer()
+                                        NavigationLink("更多") {
+                                            SectionMoreView(title: "最新上传", source: SECTION_SOURCE_LATEST)
+                                        }
+                                        .font(.caption)
+                                    }
+                                    .padding(.horizontal)
                                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                                         ForEach(latest) { album in
                                             NavigationLink(value: album) {

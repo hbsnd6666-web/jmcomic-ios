@@ -14,9 +14,25 @@ struct ReadingProgress: Codable {
 
 struct AppSettings: Codable {
     var theme: String = "system"
+    var accent: String = "red"
     var readerMode: String = "vertical"
     var showThumbnails: Bool = true
     var downloadConcurrent: Int = 1
+    var favoriteSelectFolder: Bool = false
+    var downloadAutoFavorite: Bool = false
+    var searchPageSize: Int = 20
+    var readCacheDays: Int = 30
+    var exportedDays: Int = 30
+}
+
+struct SavedAccount: Codable, Identifiable {
+    var username: String
+    var password: String
+    var nickname: String
+    var level: Int
+    var levelName: String
+    var session: UserSession?
+    var id: String { username }
 }
 
 final class Storage {
@@ -118,5 +134,85 @@ final class Storage {
         let url = dir.appendingPathComponent("Downloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
+    }
+
+    // 多账号
+    func loadAccounts() -> [SavedAccount] {
+        return load("accounts.json", fallback: [SavedAccount]())
+    }
+
+    func saveAccounts(_ accounts: [SavedAccount]) {
+        save(accounts, name: "accounts.json")
+    }
+
+    func recordAccount(_ session: UserSession, password: String, savePassword: Bool) {
+        var accounts = loadAccounts()
+        let item = SavedAccount(
+            username: session.username,
+            password: savePassword ? password : "",
+            nickname: session.username,
+            level: session.level,
+            levelName: session.levelName,
+            session: session
+        )
+        accounts.removeAll { $0.username == session.username }
+        accounts.insert(item, at: 0)
+        saveAccounts(accounts)
+    }
+
+    // 缓存统计与清理
+    func directorySize(_ url: URL) -> Int64 {
+        guard let files = FileManager.default.subpathsOfDirectory(atPath: url.path) else { return 0 }
+        var total: Int64 = 0
+        for f in files {
+            let p = url.appendingPathComponent(f)
+            if let attrs = try? FileManager.default.attributesOfItem(atPath: p.path),
+               let size = attrs[.size] as? NSNumber {
+                total += size.int64Value
+            }
+        }
+        return total
+    }
+
+    @discardableResult
+    func clearDirectory(_ url: URL) -> Int {
+        guard let files = FileManager.default.subpathsOfDirectory(atPath: url.path) else { return 0 }
+        var count = 0
+        for f in files {
+            let p = url.appendingPathComponent(f)
+            if (try? FileManager.default.removeItem(at: p)) != nil { count += 1 }
+        }
+        return count
+    }
+
+    func zipExportDirectory() -> URL {
+        let url = dir.appendingPathComponent("ZipExport", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    func clearTempCache() {
+        let tmp = dir.appendingPathComponent("ZipExport", isDirectory: true)
+        clearDirectory(tmp)
+        clearDirectory(imageCacheDirectory())
+    }
+
+    func clearImageCache() {
+        clearDirectory(imageCacheDirectory())
+        clearDirectory(downloadDirectory())
+    }
+
+    func clearReadPositions() {
+        var map = loadProgress()
+        for (id, var item) in map {
+            item.page = 0
+            map[id] = item
+        }
+        save(Array(map.values), name: "progress.json")
+    }
+
+    func clearReadHistory() {
+        save([ReadingProgress](), name: "progress.json")
+        save([String: [RespJmAlbumInfo]](), name: "cache.json")
     }
 }

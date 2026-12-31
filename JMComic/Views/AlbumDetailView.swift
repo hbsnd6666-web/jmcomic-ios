@@ -18,6 +18,8 @@ struct AlbumDetailView: View {
     @State private var errorMessage: String?
     @State private var isFavorite = false
     @State private var path = NavigationPath()
+    @State private var favoriteFolders: [FavoriteFolderItem] = []
+    @State private var showFolderPicker = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -85,6 +87,22 @@ struct AlbumDetailView: View {
 
                     Divider()
 
+                    NavigationLink {
+                        AlbumCommentView(albumId: albumId, albumName: d.name)
+                    } label: {
+                        HStack {
+                            Label("评论 (\(d.commentTotal))", systemImage: "bubble.left")
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .font(.subheadline)
+                        .padding(.horizontal)
+                        .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
+
+                    Divider()
+
                     VStack(alignment: .leading, spacing: 8) {
                         Text("章节 (\(d.series.count))").font(.headline).padding(.horizontal)
                         ForEach(d.series, id: \.id) { chapter in
@@ -113,6 +131,14 @@ struct AlbumDetailView: View {
         .navigationTitle(initialTitle)
         .navigationDestination(for: ChapterRoute.self) { route in
             ReaderView(route: route)
+        }
+        .confirmationDialog("移动到收藏夹", isPresented: $showFolderPicker) {
+            ForEach(favoriteFolders) { folder in
+                Button(folder.name) {
+                    Task { await moveToFolder(folder.fid) }
+                }
+            }
+            Button("取消", role: .cancel) {}
         }
         .task { await load() }
         }
@@ -143,6 +169,19 @@ struct AlbumDetailView: View {
         do {
             _ = try await ApiService.shared.toggleFavorite(albumId: String(albumId))
             isFavorite.toggle()
+            if isFavorite && Storage.shared.loadSettings().favoriteSelectFolder {
+                let res = try await ApiService.shared.getFavorites(page: 1)
+                favoriteFolders = res.data?.folderList ?? []
+                if !favoriteFolders.isEmpty { showFolderPicker = true }
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func moveToFolder(_ folderId: String) async {
+        do {
+            _ = try await ApiService.shared.moveFavoriteToFolder(albumId: String(albumId), folderId: folderId)
         } catch {
             errorMessage = error.localizedDescription
         }
