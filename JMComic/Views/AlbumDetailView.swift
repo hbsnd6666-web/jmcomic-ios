@@ -17,9 +17,10 @@ struct AlbumDetailView: View {
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var isFavorite = false
-    @State private var readerRoute: ChapterRoute?
+    @State private var path = NavigationPath()
 
     var body: some View {
+        NavigationStack(path: $path) {
         ScrollView {
             if isLoading {
                 ProgressView().padding(.top, 40)
@@ -54,10 +55,10 @@ struct AlbumDetailView: View {
                                 .buttonStyle(.bordered)
                                 if let progress = Storage.shared.loadProgress()[d.id] {
                                     Button("继续阅读") {
-                                        readerRoute = ChapterRoute(
+                                        path.append(ChapterRoute(
                                             photoId: progress.photoId, scrambleId: SCRAMBLE_220980,
                                             albumId: d.id, albumName: d.name, chapterName: progress.chapterName
-                                        )
+                                        ))
                                     }
                                     .buttonStyle(.borderedProminent)
                                 }
@@ -88,10 +89,10 @@ struct AlbumDetailView: View {
                         Text("章节 (\(d.series.count))").font(.headline).padding(.horizontal)
                         ForEach(d.series, id: \.id) { chapter in
                             Button {
-                                readerRoute = ChapterRoute(
+                                path.append(ChapterRoute(
                                     photoId: chapter.id, scrambleId: SCRAMBLE_220980,
                                     albumId: d.id, albumName: d.name, chapterName: chapter.name
-                                )
+                                ))
                             } label: {
                                 HStack {
                                     Text(chapter.name).font(.subheadline)
@@ -110,10 +111,11 @@ struct AlbumDetailView: View {
             }
         }
         .navigationTitle(initialTitle)
-        .navigationDestination(item: $readerRoute) { route in
+        .navigationDestination(for: ChapterRoute.self) { route in
             ReaderView(route: route)
         }
         .task { await load() }
+        }
     }
 
     private func load() async {

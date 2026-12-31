@@ -13,7 +13,7 @@ struct CategoryBean: Codable, Equatable {
     }
 }
 
-struct JmAlbumSeries: Codable, Equatable {
+struct JmAlbumSeries: Codable, Equatable, Hashable {
     let id: String
     let name: String
     let sort: Int
@@ -29,7 +29,7 @@ struct JmAlbumSeries: Codable, Equatable {
     }
 }
 
-struct RespJmAlbumInfo: Codable, Identifiable, Equatable {
+struct RespJmAlbumInfo: Codable, Identifiable, Equatable, Hashable {
     let id: Int
     let name: String
     let author: [String]
@@ -269,7 +269,7 @@ struct Envelope<T: Codable>: Codable {
 
 // ─── 应用状态模型 ───
 
-struct UserSession {
+struct UserSession: Codable {
     var uid: String = ""
     var username: String = ""
     var email: String = ""

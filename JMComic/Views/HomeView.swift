@@ -75,13 +75,19 @@ struct HomeView: View {
         page = 0
         async let promoteTask = ApiService.shared.getPromote(page: 0)
         async let latestTask = ApiService.shared.getLatest(page: 0)
-        let (promote, latestResult) = await (promoteTask, latestTask)
-        if let p = promote.data { sections = p; Storage.shared.saveCachedAlbums(p.flatMap { $0.content }, forKey: "promote") }
-        if let l = latestResult.data { latest = l; Storage.shared.saveCachedAlbums(l, forKey: "latest") }
-        if promote.data == nil && latestResult.data == nil {
-            errorMessage = promote.message.isEmpty ? latestResult.message : promote.message
-            if sections.isEmpty { sections = [] }
-            if latest.isEmpty { latest = Storage.shared.loadCachedAlbums(forKey: "latest") }
+        do {
+            let promote = try await promoteTask
+            let latestResult = try await latestTask
+            if let p = promote.data { sections = p; Storage.shared.saveCachedAlbums(p.flatMap { $0.content }, forKey: "promote") }
+            if let l = latestResult.data { latest = l; Storage.shared.saveCachedAlbums(l, forKey: "latest") }
+            if promote.data == nil && latestResult.data == nil {
+                errorMessage = promote.message.isEmpty ? latestResult.message : promote.message
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        if sections.isEmpty && latest.isEmpty {
+            latest = Storage.shared.loadCachedAlbums(forKey: "latest")
         }
         isLoading = false
     }

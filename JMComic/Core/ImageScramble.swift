@@ -54,7 +54,7 @@ enum ImageScramble {
             let dstOff = dstY * rowBytes
             if srcOff >= 0, srcOff + strip <= total, dstOff >= 0, dstOff + strip <= total {
                 for j in 0..<strip {
-                    dst[dstOff + j] = src[srcOff + j]
+                    dst[dstOff + j] = src.load(fromByteOffset: srcOff + j, as: UInt8.self)
                 }
             }
             dstY += end - start
