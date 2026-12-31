@@ -71,7 +71,7 @@ struct RemoteImageView: View {
             }
         }
         .onAppear { loader.load(url) }
-        .onChange(of: url) { _, newValue in loader.load(newValue) }
+        .onChange(of: url) { newValue in loader.load(newValue) }
     }
 }
 
